@@ -4,20 +4,8 @@ on:
   pull_request:
     branches: [dev, 'release/**', master]
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.github/dependabot.yml'
-      - '.gitignore'
-      - 'LICENSE'
   push:
     branches: [dev, master, 'release/**']
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.github/dependabot.yml'
-      - '.gitignore'
-      - 'LICENSE'
   workflow_dispatch:
 
 concurrency:
@@ -37,33 +25,58 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check changed files
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "run_ci=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          if echo "$CHANGED" | grep -qvE '(\.md$|^docs/|^\.github/dependabot\.yml$|^\.gitignore$|^LICENSE$)'; then
+            echo "run_ci=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_ci=false" >> "$GITHUB_OUTPUT"
+            echo "Docs/metadata-only change detected; skipping build & test."
+          fi
 
       - name: Setup Node.js
+        if: steps.changes.outputs.run_ci == 'true'
         uses: actions/setup-node@v7
         with:
           node-version-file: '.node-version'
           cache: 'npm'
 
       - name: Install root dependencies
+        if: steps.changes.outputs.run_ci == 'true'
         run: npm ci
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Install demo dependencies
+        if: steps.changes.outputs.run_ci == 'true'
         run: npm ci --prefix demo
 
       - name: Check Formatting
+        if: steps.changes.outputs.run_ci == 'true'
         run: npx prettier --check . --ignore-unknown --ignore-path .prettierignore
 
       - name: Run Typecheck
+        if: steps.changes.outputs.run_ci == 'true'
         run: npm run lint
 
       - name: Run Tests
+        if: steps.changes.outputs.run_ci == 'true'
         run: npm test
 
       - name: Build Library Package
+        if: steps.changes.outputs.run_ci == 'true'
         run: npm run build
 
       - name: Build Demo Website
+        if: steps.changes.outputs.run_ci == 'true'
         run: npm run build:demo
