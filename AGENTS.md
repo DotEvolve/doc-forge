@@ -2,19 +2,18 @@
 
 ## Tier: Library (`libs`)
 
-Local `.kiro/` steering files (if present) or the instructions in this document serve as authoritative reference.
 ---
 
 ## 1. Architectural Precedence & Steering Files
 
-Before planning or writing any code, inspect the repository's `.kiro/steering/` files:
+Before planning or writing any code, inspect local `.kiro/steering/` files (if present):
 
 1. `.kiro/steering/product.md` — Package purpose, consumers, and API contracts.
 2. `.kiro/steering/structure.md` — Source layout, entry points, and export conventions.
 3. `.kiro/steering/tech.md` — Build tooling, peer dependencies, and testing setup.
 4. `.kiro/steering/deploy.md` — Registry targets, version bump rules, and publish workflow.
 
-> **Precedence Rule**: Local `.kiro/steering/` files are authoritative and supersede workspace or global defaults.
+> **Precedence Rule**: Local `.kiro/steering/` files (when present) or the instructions in this document serve as authoritative and supersede workspace or global defaults.
 
 ---
 
@@ -52,24 +51,10 @@ feature/*  ──(PR)──>  dev  ──(cut)──>  release/<calver>  ──(
 >
 > **Batching Disallowed**: Monolithic PRs bundling multiple unrelated features, fixes, or chores together are discouraged. Each distinct change should be delivered through its own discrete PR.
 
-### 3.1 Single Consolidated Feature PR Rule (No Fragmented PRs)
+### Promotion Steps:
 
-> **Rule**: Opening multiple fragmented feature-to-`dev` PRs is strictly prohibited. Multiple related features, enhancements, bug fixes, or chores must be consolidated and merged into `dev` in a single combined PR.
->
-> **Exception**: High-impact or breaking architectural migrations (e.g., major TypeScript 7 migration, breaking database engine overhauls, or breaking framework upgrades) may be opened as standalone dedicated PRs to isolate risk.
-
-### The Promotion Lifecycle:
-
-1. **Feature Phase (`feature/*` -> `dev`)**:
-   - Branch off `dev`: `git checkout dev && git pull origin dev && git checkout -b feat/<name>`.
-   - Implement & consolidate related features/fixes into a single PR, verify locally, commit, and push: `git push -u origin feat/<name>`.
-   - Open PR targeting `dev`: `gh pr create --base dev --head feat/<name> ...`.
-2. **Release Candidate Phase (`dev` -> `release/<calver>`)**:
-   - Pull updated `dev`: `git checkout dev && git pull origin dev`.
-   - Branch using CalVer format `YYYY.0M.0D`: `git checkout -b release/YYYY.0M.0D` (append `.1`, `.2` for multiple daily releases).
-   - Verify full test suite passes on the release branch.
-   - Push release branch to origin: `git push -u origin release/YYYY.0M.0D`.
-   - Open PR targeting `master`: `gh pr create --base master --head release/YYYY.0M.0D --title "release: YYYY.0M.0D [dev -> master]" ...` (merge using **Merge Commit**).
+1. **Feature → dev**: `git checkout dev && git pull origin dev && git checkout -b feat/<name>` → implement & test the feature/fix → verify → `git push -u origin feat/<name>` → `gh pr create --base dev` (merge using **Squash Merge**).
+2. **dev → release**: `git checkout dev && git pull origin dev && git checkout -b release/YYYY.0M.0D` → bump version in `package.json` → verify full test suite → `git push -u origin release/YYYY.0M.0D` → `gh pr create --base master --title "release: YYYY.0M.0D [dev -> master]"` (merge using **Merge Commit**).
 
 ---
 
@@ -94,6 +79,10 @@ feature/*  ──(PR)──>  dev  ──(cut)──>  release/<calver>  ──(
 Even when all checks pass with zero open comments, **agents must never merge autonomously**.
 
 Ask the user:
+
+> _"PR #\<id\> has passed all CI checks and Seer code review with zero open comments. Do you approve merging into `<target-branch>`?"_
+
+Only after explicit user confirmation:
 
 ### Merge Strategy by Phase:
 
@@ -124,31 +113,7 @@ After merging to `master`:
 2. Verify the package version is live in the target registry (see `.kiro/steering/deploy.md` for registry-specific commands).
 3. If publication fails, follow the **Rollback Procedure** in `.kiro/steering/deploy.md` (never unpublish — publish a corrective patch version).
 
-> **Downstream impact**: Libraries must be published before `infra`, `backend`, or `front-end` repos consume the new release. Refer to Section 8 for the full deployment order.
-
----
-
-## 7. Agent Decision & Confirmation Protocol
-
-### 7.1 Confirm Before Acting
-
-When the next action is unclear, the agent **must stop and ask** before proceeding. Never guess.
-
-Situations requiring explicit confirmation:
-
-- Which branch to target when ambiguous.
-- Whether to proceed with a breaking API change or version bump type.
-- Whether a found issue is in scope for the current task.
-
-> **Rule**: A short clarifying question is always preferable to an incorrect autonomous action.
-
-### 7.2 No Guessing Root Causes
-
-When investigating a bug or failure, **do not assume a cause without evidence**.
-
-- Read the actual error output or failing test first.
-- If evidence is not accessible, ask: _"Can you share the output of `<command>` so I can confirm the root cause?"_
-- Only propose a fix after the cause is confirmed by observable output.
+> **Downstream impact**: Libraries must be published before `infra`, `backend`, or `front-end` repos consume the new release.
 
 ---
 
@@ -191,44 +156,6 @@ Agents **must not** modify, create, rename, or delete any GitHub Actions workflo
 ### 7.5 Remote Server Access Restriction Rule
 
 Agents **must never** connect to remote development or production servers (via SSH, remote Docker socket/daemon, or direct host shell) without explicit user authorization. All infrastructure inspection, remote log viewing, container management, or host-level troubleshooting requires prior explicit permission from the user.
-
----
-
-## 8. Artifact & Documentation Persistence
-
-All plans, analysis reports, architecture designs, and specifications generated by agents must be saved into documentation within this repository (in `docs/` or root-level markdown files).
-
----
-
-## 7. Agent Decision & Confirmation Protocol
-
-### 7.1 Confirm Before Acting
-
-When the next action is unclear, the agent **must stop and ask** before proceeding. Never guess.
-
-Situations requiring explicit confirmation:
-
-- Which branch to target when ambiguous.
-- Whether to proceed with a breaking API change or version bump type.
-- Whether a found issue is in scope for the current task.
-- Modifying standardized configuration files (e.g., `tsconfig*.json`, `package.json` scripts/engines, `.eslintrc*`, `eslint.config.*`, `.prettierrc*`, `vite.config.*`).
-
-> **Rule**: A short clarifying question is always preferable to an incorrect autonomous action.
-
-### 7.2 No Guessing Root Causes
-
-When investigating a bug or failure, **do not assume a cause without evidence**.
-
-- Read the actual error output, build logs, or failing test first.
-- If evidence is not accessible, ask: _"Can you share the output of `<command>` so I can confirm the root cause?"_
-- Only propose a fix after the cause is confirmed by observable output.
-
-### 7.3 Standardized Configuration Protection Rule
-
-All configuration files for this library have been standardized (including `"types": ["node"]` and `"lib": ["ES2024"]` in `tsconfig*.json`, `package.json` engines/scripts, prettier, and eslint configs).
-
-- Agents **must not** modify, override, or revert standardized configuration files without explicit user permission.
-- If a dependency update, build failure, or new tooling requirement appears to necessitate altering compiler options, `types`, `lib`, scripts, or build targets, the agent **must halt and request explicit approval** before modifying any configuration file.
 
 ---
 
