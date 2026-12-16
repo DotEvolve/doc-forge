@@ -465,4 +465,34 @@ describe('DocForge Renderers & Primitives', () => {
     expect(DocForgeStudio).toBeDefined();
     expect(DocumentStudio).toBe(DocForgeStudio);
   });
+
+  it('supports optional renderTableCell callback for custom table cells while keeping default rendering for other columns', () => {
+    const dataDoc = reportToDataDoc(
+      'Custom Cell Report',
+      [
+        { key: 'name', label: 'Name' },
+        { key: 'qr', label: 'QR' },
+      ],
+      [{ name: 'Bashirat Fatima', qr: 'https://yadgar.org/memorial/123' }],
+      { tableKey: 'articles' }
+    );
+
+    render(
+      <DocumentRenderer
+        data={dataDoc}
+        descriptor={DEFAULT_REPORT_ARTICLES_DESCRIPTOR}
+        renderTableCell={({ column, value }) => {
+          if (column.key === 'qr') {
+            return <a href={String(value)}>QR:{String(value)}</a>;
+          }
+          return undefined;
+        }}
+      />
+    );
+
+    expect(screen.getByText('Bashirat Fatima')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'QR:https://yadgar.org/memorial/123' })
+    ).toHaveAttribute('href', 'https://yadgar.org/memorial/123');
+  });
 });

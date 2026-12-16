@@ -10,6 +10,7 @@ import {
 import { computeReportStyleVariables } from './reportStyleBridge';
 import { UnitTileContainer } from './UnitTileContainer';
 import { SectionDispatcher } from './sections/SectionDispatcher';
+import type { TableCellRenderer } from './sections/TableSection';
 
 export interface DocumentRendererProps {
   data: DataDoc;
@@ -19,6 +20,8 @@ export interface DocumentRendererProps {
   inspectionMode?: boolean;
   /** Explicitly marks that the descriptor has already been validated and normalized */
   isNormalized?: boolean;
+  /** Optional custom cell renderer for table columns (e.g. QR codes, badges, links) */
+  renderTableCell?: TableCellRenderer;
 }
 
 /**
@@ -28,7 +31,7 @@ export interface DocumentRendererProps {
  */
 export const DocumentRenderer = React.forwardRef<HTMLDivElement, DocumentRendererProps>(
   function DocumentRenderer(
-    { data, descriptor, className, style, inspectionMode, isNormalized },
+    { data, descriptor, className, style, inspectionMode, isNormalized, renderTableCell },
     ref
   ) {
     const normalizedDescriptor = useMemo(() => {
@@ -92,6 +95,7 @@ export const DocumentRenderer = React.forwardRef<HTMLDivElement, DocumentRendere
                   data={data}
                   unit={unit}
                   descriptor={normalizedDescriptor}
+                  renderTableCell={renderTableCell}
                 />
               ))}
             </>
