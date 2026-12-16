@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": "26.x"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -11,22 +14,26 @@
   "dependencies": {
     "clsx": "^2.1.1",
     "jsbarcode": "^3.12.3",
-    "lucide-react": ">=0.300.0",
+    "lucide-react": "^1.91.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-to-print": ">=3.0.0",
     "react-toastify": "^11.1.0",
-    "tailwind-merge": "^3.0.2",
+    "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.3",
-    "@types/jsbarcode": "^3.11.4",
-    "@types/react": "^19.0.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/jsbarcode": "^3.12.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.0.0",
-    "@vitejs/plugin-react": "^6.1.2",
-    "tailwindcss": "^4.3.3",
-    "typescript": "^5.7.2",
-    "vite": "^8.3.5"
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.0"
+  },
+  "allowScripts": {
+    "fsevents": true
   }
 }

@@ -3,7 +3,7 @@ import { DocumentSection, ReportTemplateDescriptor } from '../types';
 import { DataDoc, DataDocUnit } from '../dataDoc';
 import { HeaderSection } from './HeaderSection';
 import { KeyValueGridSection } from './KeyValueGridSection';
-import { TableSection } from './TableSection';
+import { TableSection, type TableCellRenderer } from './TableSection';
 import { BarcodeSection } from './BarcodeSection';
 import { DividerSection } from './DividerSection';
 import { NotesSection } from './NotesSection';
@@ -14,6 +14,7 @@ export interface SectionDispatcherProps {
   data: DataDoc;
   unit?: DataDocUnit;
   descriptor?: ReportTemplateDescriptor;
+  renderTableCell?: TableCellRenderer;
 }
 
 export const SectionDispatcher: React.FC<SectionDispatcherProps> = ({
@@ -21,6 +22,7 @@ export const SectionDispatcher: React.FC<SectionDispatcherProps> = ({
   data,
   unit,
   descriptor,
+  renderTableCell,
 }) => {
   if (section.visible === false) return null;
 
@@ -35,7 +37,15 @@ export const SectionDispatcher: React.FC<SectionDispatcherProps> = ({
       case 'key-value-grid':
         return <KeyValueGridSection section={section} data={data} unit={unit} />;
       case 'table':
-        return <TableSection section={section} data={data} unit={unit} descriptor={descriptor} />;
+        return (
+          <TableSection
+            section={section}
+            data={data}
+            unit={unit}
+            descriptor={descriptor}
+            renderTableCell={renderTableCell}
+          />
+        );
       case 'barcode':
         return <BarcodeSection section={section} data={data} unit={unit} />;
       case 'divider':
