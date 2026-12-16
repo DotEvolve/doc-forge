@@ -2,17 +2,34 @@ import React from 'react';
 import { TableSectionType, ReportTemplateDescriptor } from '../types';
 import { DataDoc, DataDocTable, DataDocTableColumn, DataDocUnit } from '../dataDoc';
 
+export interface TableCellRenderContext {
+  tableKey: string;
+  column: DataDocTableColumn;
+  value: unknown;
+  row: Record<string, unknown>;
+  rowIndex: number;
+}
+
+export type TableCellRenderer = (context: TableCellRenderContext) => React.ReactNode;
+
 export interface TableSectionProps {
   section: TableSectionType;
   data: DataDoc;
   unit?: DataDocUnit;
   descriptor?: ReportTemplateDescriptor;
+  renderTableCell?: TableCellRenderer;
 }
 
 const alignClass = (align?: 'left' | 'center' | 'right'): string | undefined =>
   align && align !== 'left' ? `print-doc__cell--${align}` : undefined;
 
-export const TableSection: React.FC<TableSectionProps> = ({ section, data, unit, descriptor }) => {
+export const TableSection: React.FC<TableSectionProps> = ({
+  section,
+  data,
+  unit,
+  descriptor,
+  renderTableCell,
+}) => {
   if (section.visible === false) return null;
 
   // Retrieve table from unit-specific tables first, then document-wide tables.
@@ -161,9 +178,20 @@ export const TableSection: React.FC<TableSectionProps> = ({ section, data, unit,
                 const cellClass =
                   [alignClass(col.align), numericClass].filter(Boolean).join(' ') || undefined;
 
+                const customCell =
+                  !isDupSuppressed && renderTableCell
+                    ? renderTableCell({
+                        tableKey,
+                        column: col,
+                        value: row[col.key],
+                        row,
+                        rowIndex: rIdx,
+                      })
+                    : undefined;
+
                 return (
                   <td key={col.key} className={cellClass}>
-                    {cellValue}
+                    {customCell !== undefined ? customCell : cellValue}
                   </td>
                 );
               })}
